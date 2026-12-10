@@ -76,16 +76,12 @@ export class GameScene extends Phaser.Scene {
     this.events.on('shutdown', () => this.cleanup());
   }
 
+  preload() {
+    if (!this.textures.exists('fondo')) this.load.image('fondo', 'sprites/fondo.png');
+  }
+
   createBackground(width, height) {
-    const g = this.add.graphics();
-    g.fillStyle(0x1a1a28, 1);
-    g.fillRect(0, 0, 32, 32);
-    g.fillStyle(0x1e1e30, 1);
-    g.fillRect(0, 0, 16, 16);
-    g.fillRect(16, 16, 16, 16);
-    g.generateTexture('bgtile', 32, 32);
-    g.destroy();
-    this.bg = this.add.tileSprite(width / 2, height / 2, width, height, 'bgtile').setDepth(-10);
+    this.bg = this.add.tileSprite(width / 2, height / 2, width, height, 'fondo').setDepth(-10);
   }
 
   createTextures() {
