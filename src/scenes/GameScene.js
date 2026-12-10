@@ -5,7 +5,7 @@ import {
   SCORE_PER_KILL, SCORE_PER_SECOND, SCORE_BOSS_WIN_BONUS,
   BASE_SPAWN_INTERVAL_MS, XP_PER_GEM, XP_TO_LEVEL,
 } from '../config/data.js';
-import { createEmojiTexture, createCircleTexture, createArrowTexture } from '../game/textures.js';
+import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture } from '../game/textures.js';
 
 const ARROW_BASE_DAMAGE = 14;
 const ORB_BASE_DAMAGE = 10;
@@ -21,7 +21,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   init(data) {
-    this.heroId = data.heroId || 'lautaro';
+    this.heroId = data.heroId || 'galvarino';
     this.nickname = data.nickname || 'Jugador';
   }
 
@@ -89,13 +89,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   createTextures() {
-    createEmojiTexture(this, 'hero_lautaro', HEROES.lautaro.emoji, 44);
+    createEmojiTexture(this, 'hero_galvarino', HEROES.galvarino.emoji, 44);
     createEmojiTexture(this, 'hero_guaicaipuro', HEROES.guaicaipuro.emoji, 44);
     Object.values(ENEMY_TYPES).forEach((t) => {
       createEmojiTexture(this, `enemy_${t.id}`, t.emoji, t.size);
     });
     createEmojiTexture(this, 'gem', '💎', 22);
-    createCircleTexture(this, 'orb', 10, 0xffffff, 0x333333);
+    createBladeTexture(this, 'orb', 26);
     createArrowTexture(this, 'arrow', 20, 0xffffff);
   }
 
@@ -113,7 +113,7 @@ export class GameScene extends Phaser.Scene {
     this.player.setDepth(5);
 
     this.orbs = [];
-    if (hero_weapon(this.hero) === 'boleadoras') {
+    if (hero_weapon(this.hero) === 'cuchillas') {
       this.rebuildOrbs();
     }
   }
@@ -254,6 +254,7 @@ export class GameScene extends Phaser.Scene {
       const radius = 48;
       orb.x = this.player.x + Math.cos(t) * radius;
       orb.y = this.player.y + Math.sin(t) * radius;
+      orb.rotation = t;
     });
   }
 
@@ -552,7 +553,7 @@ export class GameScene extends Phaser.Scene {
   triggerLevelUp() {
     this.scene.pause('Game');
     this.scene.launch('Upgrade', { state: this.state, gameSceneKey: 'Game' });
-    if (hero_weapon(this.hero) === 'boleadoras') {
+    if (hero_weapon(this.hero) === 'cuchillas') {
       this.pendingOrbRebuild = true;
     }
     this.scene.get('Upgrade').events.once('upgrade-applied', () => {

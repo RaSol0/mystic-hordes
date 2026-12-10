@@ -1,6 +1,6 @@
 # Mystic Hordes
 
-Survivors-like (te mueves, el ataque es automático) hecho con **Vite + Phaser 3 + Supabase**. Dos héroes históricos, **Lautaro** (Chile) y **Guaicaipuro** (Venezuela), sobreviven a hordas de criaturas del folclor de ambos países. Cada partida suma puntos a tu país en un marcador en vivo.
+Survivors-like (te mueves, el ataque es automático) hecho con **Vite + Phaser 3 + Supabase**. Dos héroes históricos, **Galvarino** (Chile) y **Guaicaipuro** (Venezuela), sobreviven a hordas de criaturas del folclor de ambos países. Cada partida suma puntos a tu país en un marcador en vivo.
 
 ## Cómo se juega
 

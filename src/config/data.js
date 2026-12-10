@@ -1,18 +1,18 @@
 // Tabla de datos del juego. Nada de clases por enemigo: todo configuración.
 
 export const HEROES = {
-  lautaro: {
-    id: 'lautaro',
-    name: 'Lautaro',
+  galvarino: {
+    id: 'galvarino',
+    name: 'Galvarino',
     country: 'CL',
     flagEmoji: '🇨🇱',
     countryName: 'Chile',
-    description: 'Toqui mapuche. Boleadoras giratorias golpean a quien se acerque.',
-    emoji: '🛡️',
+    description: 'Guerrero mapuche. Sus cuchillas giratorias cortan a quien se acerque.',
+    emoji: '🗡️',
     color: 0xd52b1e,
     hp: 120,
     speed: 160,
-    weapon: 'boleadoras',
+    weapon: 'cuchillas',
   },
   guaicaipuro: {
     id: 'guaicaipuro',

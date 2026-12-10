@@ -48,3 +48,29 @@ export function createArrowTexture(scene, key, length, colorHex) {
   g.destroy();
   return key;
 }
+
+// Cuchilla de Galvarino: apunta hacia la derecha (rotation 0) para girarla hacia afuera.
+export function createBladeTexture(scene, key, length) {
+  if (scene.textures.exists(key)) return key;
+  const w = length;
+  const h = Math.max(8, Math.round(length * 0.36));
+  const g = scene.add.graphics();
+  // Amarra de cuero
+  g.fillStyle(0x6b4423, 1);
+  g.fillRect(0, h * 0.25, w * 0.28, h * 0.5);
+  // Hoja de acero
+  g.fillStyle(0xe8edf2, 1);
+  g.lineStyle(1, 0x20242a, 0.9);
+  g.beginPath();
+  g.moveTo(w * 0.28, h * 0.12);
+  g.lineTo(w * 0.78, h * 0.12);
+  g.lineTo(w, h * 0.5);
+  g.lineTo(w * 0.78, h * 0.88);
+  g.lineTo(w * 0.28, h * 0.88);
+  g.closePath();
+  g.fillPath();
+  g.strokePath();
+  g.generateTexture(key, w, h);
+  g.destroy();
+  return key;
+}
