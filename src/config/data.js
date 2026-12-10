@@ -87,6 +87,7 @@ export const UPGRADES = [
   // --- Armas ---
   { id: 'viento', kind: 'arma', emoji: '❄️', name: 'Viento Blanco', desc: 'Un aura helada daña a los enemigos cercanos', apply: (s) => { s.weapons.viento += 1; } },
   { id: 'catatumbo', kind: 'arma', emoji: '⚡', name: 'Relámpago del Catatumbo', desc: 'Caen rayos sobre enemigos al azar', apply: (s) => { s.weapons.catatumbo += 1; } },
+  { id: 'boleadoras', kind: 'arma', emoji: '🪨', name: 'Boleadoras', desc: 'Lanza boleadoras que atraviesan a los enemigos en línea', apply: (s) => { s.weapons.boleadoras += 1; } },
   { id: 'brasas', kind: 'arma', emoji: '🌋', name: 'Brasas del Villarrica', desc: 'Lanza brasas ardientes a enemigos al azar', apply: (s) => { s.weapons.brasas += 1; } },
 ];
 

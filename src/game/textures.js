@@ -95,3 +95,26 @@ export function createBladeTexture(scene, key, length) {
   g.destroy();
   return key;
 }
+
+// Boleadoras: tres piedras unidas por cuerdas de cuero.
+export function createBolasTexture(scene, key, size) {
+  if (scene.textures.exists(key)) return key;
+  const c = size / 2;
+  const r = size * 0.16;
+  const g = scene.add.graphics();
+  const pts = [0, 1, 2].map((i) => {
+    const a = (i / 3) * Math.PI * 2 - Math.PI / 2;
+    return { x: c + Math.cos(a) * (c - r - 1), y: c + Math.sin(a) * (c - r - 1) };
+  });
+  g.lineStyle(2, 0x6b4423, 1);
+  pts.forEach((p) => g.lineBetween(c, c, p.x, p.y));
+  pts.forEach((p) => {
+    g.fillStyle(0x9a9a9a, 1);
+    g.lineStyle(1.5, 0x2a2a2a, 1);
+    g.fillCircle(p.x, p.y, r);
+    g.strokeCircle(p.x, p.y, r);
+  });
+  g.generateTexture(key, size, size);
+  g.destroy();
+  return key;
+}

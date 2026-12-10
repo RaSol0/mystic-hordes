@@ -5,7 +5,7 @@ import {
   SCORE_PER_KILL, SCORE_PER_SECOND, SCORE_BOSS_WIN_BONUS,
   BASE_SPAWN_INTERVAL_MS, XP_PER_GEM, XP_TO_LEVEL,
 } from '../config/data.js';
-import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture, preloadHeroSheets, createHeroAnims } from '../game/textures.js';
+import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture, createBolasTexture, preloadHeroSheets, createHeroAnims } from '../game/textures.js';
 
 const ARROW_BASE_DAMAGE = 14;
 const ORB_BASE_DAMAGE = 10;
@@ -26,6 +26,10 @@ const LIGHTNING_RADIUS = 34;
 const EMBER_INTERVAL_MS = 1200;
 const EMBER_DAMAGE = 14;
 const EMBER_SPEED = 300;
+const BOLAS_INTERVAL_MS = 1600;
+const BOLAS_DAMAGE = 12;
+const BOLAS_SPEED = 340;
+const BOLAS_LIFETIME_MS = 1400;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -58,7 +62,7 @@ export class GameScene extends Phaser.Scene {
       projectileSpeedMultiplier: 1,
       armor: 0,
       thornsRatio: 0,
-      weapons: { viento: 0, catatumbo: 0, brasas: 0 },
+      weapons: { viento: 0, catatumbo: 0, brasas: 0, boleadoras: 0 },
       level: 1,
       xp: 0,
       xpToNext: XP_TO_LEVEL(1),
@@ -69,7 +73,7 @@ export class GameScene extends Phaser.Scene {
     this.elapsedMs = debugSkip * 1000;
     // Depuración: ?armas=2 parte con las tres armas extra en ese nivel.
     const debugWeapons = Number(new URLSearchParams(window.location.search).get('armas')) || 0;
-    if (debugWeapons > 0) this.state.weapons = { viento: debugWeapons, catatumbo: debugWeapons, brasas: debugWeapons };
+    if (debugWeapons > 0) this.state.weapons = { viento: debugWeapons, catatumbo: debugWeapons, brasas: debugWeapons, boleadoras: debugWeapons };
     this.gameOver = false;
     this.lastHitAt = -99999;
     this.lastArrowAt = -99999;
@@ -77,6 +81,7 @@ export class GameScene extends Phaser.Scene {
     this.auraTimer = 0;
     this.lightningTimer = 0;
     this.emberTimer = 0;
+    this.bolasTimer = 0;
     this.orbAngle = 0;
     this.aura = null;
     this.waveSpawnMultiplier = 1;
@@ -100,6 +105,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.arrows, this.enemies, this.onArrowHit, null, this);
     this.physics.add.overlap(this.player, this.gems, this.onGemCollect, null, this);
     this.physics.add.overlap(this.embers, this.enemies, this.onEmberHit, null, this);
+    this.physics.add.overlap(this.bolas, this.enemies, this.onBolasHit, null, this);
 
     this.scale.on('resize', this.handleResize, this);
     this.events.on('shutdown', () => this.cleanup());
@@ -124,6 +130,7 @@ export class GameScene extends Phaser.Scene {
     createBladeTexture(this, 'orb', 26);
     createArrowTexture(this, 'arrow', 20, 0xffffff);
     createCircleTexture(this, 'ember', 8, 0xff7a1a, 0xffd27a);
+    createBolasTexture(this, 'bolas', 30);
   }
 
   createGroups() {
@@ -131,6 +138,7 @@ export class GameScene extends Phaser.Scene {
     this.gems = this.physics.add.group({ maxSize: MAX_ENEMIES_ALIVE });
     this.arrows = this.physics.add.group({ maxSize: 80 });
     this.embers = this.physics.add.group({ maxSize: 60 });
+    this.bolas = this.physics.add.group({ maxSize: 40 });
   }
 
   createPlayer(width, height) {
@@ -266,6 +274,7 @@ export class GameScene extends Phaser.Scene {
     this.updateEnemies(delta);
     this.updateWeapons(time, delta);
     this.updateExtraWeapons(time, delta);
+    this.updateBolas(time, delta);
     this.updateGems(delta);
     this.updateHudValues();
     // El fondo está fijo a la pantalla y se desplaza con la cámara.
@@ -578,6 +587,48 @@ export class GameScene extends Phaser.Scene {
         }
       });
     }
+  }
+
+  // Boleadoras: se lanzan al enemigo más cercano y atraviesan a todos los que tocan.
+  updateBolas(time, delta) {
+    const level = this.state.weapons.boleadoras;
+    if (level <= 0) return;
+    this.bolasTimer -= delta;
+    if (this.bolasTimer <= 0) {
+      this.bolasTimer = BOLAS_INTERVAL_MS * this.state.attackCooldownMultiplier;
+      const targets = this.getNearestEnemies(level + this.state.extraProjectiles)
+        .filter((e) => this.cameras.main.worldView.contains(e.x, e.y));
+      targets.forEach((target) => {
+        const b = this.bolas.get(this.player.x, this.player.y, 'bolas');
+        if (!b) return;
+        b.setActive(true).setVisible(true);
+        if (!b.body) this.physics.add.existing(b);
+        b.body.enable = true;
+        b.body.setCircle(15);
+        b.body.reset(this.player.x, this.player.y);
+        b.setDepth(6).setScale(this.state.areaMultiplier);
+        const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, target.x, target.y);
+        const speed = BOLAS_SPEED * this.state.projectileSpeedMultiplier;
+        b.body.velocity.setTo(Math.cos(angle) * speed, Math.sin(angle) * speed);
+        b.spawnedAt = time;
+        b.hitEnemies = new Set();
+      });
+    }
+    this.bolas.children.each((b) => {
+      if (!b.active) return;
+      b.rotation += delta * 0.02;
+      if (time - b.spawnedAt > BOLAS_LIFETIME_MS) {
+        b.setActive(false).setVisible(false);
+        if (b.body) b.body.enable = false;
+      }
+    });
+  }
+
+  onBolasHit(b, enemy) {
+    if (!b.active || !enemy.active || !enemy.enemyData) return;
+    if (b.hitEnemies.has(enemy.enemyData)) return;
+    b.hitEnemies.add(enemy.enemyData);
+    this.damageEnemy(enemy, BOLAS_DAMAGE * this.state.damageMultiplier);
   }
 
   strikeLightning(x, y) {
