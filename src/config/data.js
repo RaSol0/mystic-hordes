@@ -69,13 +69,25 @@ export const ENEMY_TYPES = {
   },
 };
 
+export const WEAPON_MAX_LEVEL = 5;
+
+// Mejoras que salen al subir de nivel. kind: 'pasivo' (se puede repetir) | 'arma' (sube de nivel hasta WEAPON_MAX_LEVEL).
 export const UPGRADES = [
-  { id: 'damage', label: '+20% de daño', apply: (s) => { s.damageMultiplier *= 1.2; } },
-  { id: 'movespeed', label: '+15% de velocidad de movimiento', apply: (s) => { s.speedMultiplier *= 1.15; } },
-  { id: 'projectile', label: '+1 proyectil', apply: (s) => { s.extraProjectiles += 1; } },
-  { id: 'atkspeed', label: '-15% de tiempo entre ataques', apply: (s) => { s.attackCooldownMultiplier *= 0.85; } },
-  { id: 'maxhp', label: '+25 de vida máxima y curación total', apply: (s) => { s.maxHp += 25; s.hp = s.maxHp; } },
-  { id: 'pickup', label: '+40% de radio de recogida de gemas', apply: (s) => { s.pickupRadiusMultiplier *= 1.4; } },
+  // --- Pasivos ---
+  { id: 'pinon', kind: 'pasivo', emoji: '🌰', name: 'Piñón de Araucaria', desc: '+10% de daño', apply: (s) => { s.damageMultiplier *= 1.1; } },
+  { id: 'puma', kind: 'pasivo', emoji: '🐆', name: 'Corazón de Puma', desc: '+20% de vida máxima', apply: (s) => { const extra = Math.round(s.maxHp * 0.2); s.maxHp += extra; s.hp += extra; } },
+  { id: 'cacao', kind: 'pasivo', emoji: '🫘', name: 'Semilla de Cacao', desc: '-8% de espera entre ataques', apply: (s) => { s.attackCooldownMultiplier *= 0.92; } },
+  { id: 'roraima', kind: 'pasivo', emoji: '⛰️', name: 'Eco del Roraima', desc: '+1 proyectil por ataque', apply: (s) => { s.extraProjectiles += 1; } },
+  { id: 'venado', kind: 'pasivo', emoji: '🦌', name: 'Paso de Venado', desc: '+10% de velocidad de movimiento', apply: (s) => { s.speedMultiplier *= 1.1; } },
+  { id: 'turpial', kind: 'pasivo', emoji: '🐦', name: 'Canto del Turpial', desc: 'Atrae las gemas desde más lejos', apply: (s) => { s.pickupRadiusMultiplier *= 1.4; } },
+  { id: 'matico', kind: 'pasivo', emoji: '🌿', name: 'Hojas de Matico', desc: 'Regenera +0,2 de vida por segundo', apply: (s) => { s.regenPerSecond += 0.2; } },
+  { id: 'condor', kind: 'pasivo', emoji: '🪶', name: 'Pluma de Cóndor', desc: '+10% de área de ataque', apply: (s) => { s.areaMultiplier *= 1.1; } },
+  { id: 'puelche', kind: 'pasivo', emoji: '💨', name: 'Viento Puelche', desc: '+10% de velocidad de los proyectiles', apply: (s) => { s.projectileSpeedMultiplier *= 1.1; } },
+  { id: 'coraza', kind: 'pasivo', emoji: '🛡️', name: 'Coraza de Cuero', desc: '+1 de armadura y devuelve el 10% del daño recibido', apply: (s) => { s.armor += 1; s.thornsRatio += 0.1; } },
+  // --- Armas ---
+  { id: 'viento', kind: 'arma', emoji: '❄️', name: 'Viento Blanco', desc: 'Un aura helada daña a los enemigos cercanos', apply: (s) => { s.weapons.viento += 1; } },
+  { id: 'catatumbo', kind: 'arma', emoji: '⚡', name: 'Relámpago del Catatumbo', desc: 'Caen rayos sobre enemigos al azar', apply: (s) => { s.weapons.catatumbo += 1; } },
+  { id: 'brasas', kind: 'arma', emoji: '🌋', name: 'Brasas del Villarrica', desc: 'Lanza brasas ardientes a enemigos al azar', apply: (s) => { s.weapons.brasas += 1; } },
 ];
 
 // Oleadas: minuto:segundo -> tipos de enemigo activos y multiplicador de cantidad.

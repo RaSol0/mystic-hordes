@@ -16,6 +16,16 @@ const PICKUP_BASE_RADIUS = 60;
 const GEM_ATTRACT_SPEED = 260;
 const WORLD_SIZE = 2048; // 4 x 4 baldosas del fondo de 512
 const ARROW_LIFETIME_MS = 1500;
+// Armas extra (se consiguen al subir de nivel). El nivel del arma multiplica su efecto.
+const AURA_RADIUS = 70;
+const AURA_TICK_MS = 500;
+const AURA_DAMAGE_PER_LEVEL = 3;
+const LIGHTNING_INTERVAL_MS = 1400;
+const LIGHTNING_DAMAGE = 18;
+const LIGHTNING_RADIUS = 34;
+const EMBER_INTERVAL_MS = 1200;
+const EMBER_DAMAGE = 14;
+const EMBER_SPEED = 300;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -43,6 +53,12 @@ export class GameScene extends Phaser.Scene {
       extraProjectiles: 0,
       attackCooldownMultiplier: 1,
       pickupRadiusMultiplier: 1,
+      regenPerSecond: 0,
+      areaMultiplier: 1,
+      projectileSpeedMultiplier: 1,
+      armor: 0,
+      thornsRatio: 0,
+      weapons: { viento: 0, catatumbo: 0, brasas: 0 },
       level: 1,
       xp: 0,
       xpToNext: XP_TO_LEVEL(1),
@@ -51,10 +67,18 @@ export class GameScene extends Phaser.Scene {
 
     const debugSkip = Number(new URLSearchParams(window.location.search).get('skip')) || 0;
     this.elapsedMs = debugSkip * 1000;
+    // Depuración: ?armas=2 parte con las tres armas extra en ese nivel.
+    const debugWeapons = Number(new URLSearchParams(window.location.search).get('armas')) || 0;
+    if (debugWeapons > 0) this.state.weapons = { viento: debugWeapons, catatumbo: debugWeapons, brasas: debugWeapons };
     this.gameOver = false;
     this.lastHitAt = -99999;
     this.lastArrowAt = -99999;
     this.orbHitCooldowns = new Map();
+    this.auraTimer = 0;
+    this.lightningTimer = 0;
+    this.emberTimer = 0;
+    this.orbAngle = 0;
+    this.aura = null;
     this.waveSpawnMultiplier = 1;
     this.activeTypes = ['chonchon', 'trauco'];
     this.lloronaSpawned = false;
@@ -75,6 +99,7 @@ export class GameScene extends Phaser.Scene {
     this.physics.add.overlap(this.player, this.enemies, this.onPlayerHit, null, this);
     this.physics.add.overlap(this.arrows, this.enemies, this.onArrowHit, null, this);
     this.physics.add.overlap(this.player, this.gems, this.onGemCollect, null, this);
+    this.physics.add.overlap(this.embers, this.enemies, this.onEmberHit, null, this);
 
     this.scale.on('resize', this.handleResize, this);
     this.events.on('shutdown', () => this.cleanup());
@@ -98,12 +123,14 @@ export class GameScene extends Phaser.Scene {
     createEmojiTexture(this, 'gem', '💎', 22);
     createBladeTexture(this, 'orb', 26);
     createArrowTexture(this, 'arrow', 20, 0xffffff);
+    createCircleTexture(this, 'ember', 8, 0xff7a1a, 0xffd27a);
   }
 
   createGroups() {
     this.enemies = this.physics.add.group({ maxSize: MAX_ENEMIES_ALIVE });
     this.gems = this.physics.add.group({ maxSize: MAX_ENEMIES_ALIVE });
     this.arrows = this.physics.add.group({ maxSize: 80 });
+    this.embers = this.physics.add.group({ maxSize: 60 });
   }
 
   createPlayer(width, height) {
@@ -229,11 +256,16 @@ export class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.elapsedMs += delta;
 
+    if (this.state.regenPerSecond > 0) {
+      this.state.hp = Math.min(this.state.maxHp, this.state.hp + (this.state.regenPerSecond * delta) / 1000);
+    }
+
     this.updateMovement(delta);
     this.updateWaveState();
     this.updateSpawning(delta);
     this.updateEnemies(delta);
     this.updateWeapons(time, delta);
+    this.updateExtraWeapons(time, delta);
     this.updateGems(delta);
     this.updateHudValues();
     // El fondo está fijo a la pantalla y se desplaza con la cámara.
@@ -241,7 +273,7 @@ export class GameScene extends Phaser.Scene {
     this.bg.tilePositionY = this.cameras.main.scrollY;
   }
 
-  updateMovement() {
+  updateMovement(delta) {
     let vx = this.joystickVector.x;
     let vy = this.joystickVector.y;
     if (!this.joystickActive) {
@@ -262,9 +294,10 @@ export class GameScene extends Phaser.Scene {
       else if (vx > 0) this.player.setFlipX(false);
     }
 
+    this.orbAngle += (delta / 450) * this.state.projectileSpeedMultiplier;
     this.orbs.forEach((orb, i) => {
-      const t = this.time.now / 450 + orb.angleOffset;
-      const radius = 48;
+      const t = this.orbAngle + orb.angleOffset;
+      const radius = 48 * this.state.areaMultiplier;
       orb.x = this.player.x + Math.cos(t) * radius;
       orb.y = this.player.y + Math.sin(t) * radius;
       orb.rotation = t;
@@ -456,7 +489,7 @@ export class GameScene extends Phaser.Scene {
       arrow.body.reset(this.player.x, this.player.y);
       arrow.setRotation(angle);
       arrow.setDepth(6);
-      const speed = 420;
+      const speed = 420 * this.state.projectileSpeedMultiplier;
       arrow.body.velocity.setTo(Math.cos(angle) * speed, Math.sin(angle) * speed);
       arrow.spawnedAt = this.time.now;
     });
@@ -467,7 +500,7 @@ export class GameScene extends Phaser.Scene {
       this.enemies.children.each((enemy) => {
         if (!enemy.active || !enemy.enemyData) return;
         const dist = Phaser.Math.Distance.Between(orb.x, orb.y, enemy.x, enemy.y);
-        if (dist < 26) {
+        if (dist < 26 * this.state.areaMultiplier) {
           const key = `${orb}_${enemy.getData?.('id') ?? enemy.name ?? enemy._orbKey ?? ''}`;
           const cooldownKey = orb.angleOffset + '_' + (enemy.enemyData.uid || (enemy.enemyData.uid = Phaser.Utils.String.UUID()));
           const last = this.orbHitCooldowns.get(cooldownKey) || -99999;
@@ -479,6 +512,119 @@ export class GameScene extends Phaser.Scene {
         }
       });
     });
+  }
+
+  // ---------- Armas extra ----------
+
+  getVisibleEnemies() {
+    const view = this.cameras.main.worldView;
+    const list = [];
+    this.enemies.children.each((e) => {
+      if (e.active && e.enemyData && view.contains(e.x, e.y)) list.push(e);
+    });
+    return list;
+  }
+
+  updateExtraWeapons(time, delta) {
+    const { weapons } = this.state;
+    const cooldown = this.state.attackCooldownMultiplier;
+
+    // Viento Blanco: aura que daña a los enemigos cercanos.
+    if (weapons.viento > 0) {
+      const radius = AURA_RADIUS * this.state.areaMultiplier * (1 + 0.08 * (weapons.viento - 1));
+      if (!this.aura) {
+        this.aura = this.add.circle(this.player.x, this.player.y, radius, 0xcfefff, 0.12)
+          .setStrokeStyle(2, 0xffffff, 0.35).setDepth(2);
+      }
+      this.aura.setPosition(this.player.x, this.player.y).setRadius(radius);
+      this.aura.setAlpha(0.8 + 0.2 * Math.sin(time / 200));
+      this.auraTimer -= delta;
+      if (this.auraTimer <= 0) {
+        this.auraTimer = AURA_TICK_MS * cooldown;
+        const damage = AURA_DAMAGE_PER_LEVEL * weapons.viento * this.state.damageMultiplier;
+        this.enemies.children.each((enemy) => {
+          if (!enemy.active || !enemy.enemyData) return;
+          if (Phaser.Math.Distance.Between(enemy.x, enemy.y, this.player.x, this.player.y) < radius + 10) {
+            this.damageEnemy(enemy, damage);
+          }
+        });
+      }
+    }
+
+    // Relámpago del Catatumbo: rayos sobre enemigos al azar.
+    if (weapons.catatumbo > 0) {
+      this.lightningTimer -= delta;
+      if (this.lightningTimer <= 0) {
+        this.lightningTimer = LIGHTNING_INTERVAL_MS * cooldown;
+        const count = weapons.catatumbo + this.state.extraProjectiles;
+        const targets = Phaser.Utils.Array.Shuffle(this.getVisibleEnemies()).slice(0, count);
+        targets.forEach((target) => this.strikeLightning(target.x, target.y));
+      }
+    }
+
+    // Brasas del Villarrica: proyectiles de fuego a enemigos al azar.
+    if (weapons.brasas > 0) {
+      this.emberTimer -= delta;
+      if (this.emberTimer <= 0) {
+        this.emberTimer = EMBER_INTERVAL_MS * cooldown;
+        const count = weapons.brasas + this.state.extraProjectiles;
+        const targets = Phaser.Utils.Array.Shuffle(this.getVisibleEnemies()).slice(0, count);
+        targets.forEach((target) => this.fireEmber(target));
+      }
+      this.embers.children.each((ember) => {
+        if (ember.active && time - ember.spawnedAt > ARROW_LIFETIME_MS * 1.5) {
+          ember.setActive(false).setVisible(false);
+          if (ember.body) ember.body.enable = false;
+        }
+      });
+    }
+  }
+
+  strikeLightning(x, y) {
+    const top = this.cameras.main.scrollY - 20;
+    const g = this.add.graphics().setDepth(15);
+    g.lineStyle(3, 0xfff3a0, 1);
+    g.beginPath();
+    let px = x + Phaser.Math.Between(-30, 30);
+    g.moveTo(px, top);
+    const steps = 6;
+    for (let i = 1; i <= steps; i++) {
+      px = i === steps ? x : x + Phaser.Math.Between(-22, 22);
+      g.lineTo(px, top + ((y - top) * i) / steps);
+    }
+    g.strokePath();
+    const radius = LIGHTNING_RADIUS * this.state.areaMultiplier;
+    g.fillStyle(0xfff3a0, 0.35);
+    g.fillCircle(x, y, radius);
+    this.tweens.add({ targets: g, alpha: 0, duration: 220, onComplete: () => g.destroy() });
+
+    const damage = LIGHTNING_DAMAGE * this.state.damageMultiplier;
+    this.enemies.children.each((enemy) => {
+      if (!enemy.active || !enemy.enemyData) return;
+      if (Phaser.Math.Distance.Between(enemy.x, enemy.y, x, y) < radius) this.damageEnemy(enemy, damage);
+    });
+  }
+
+  fireEmber(target) {
+    const ember = this.embers.get(this.player.x, this.player.y, 'ember');
+    if (!ember) return;
+    ember.setActive(true).setVisible(true);
+    if (!ember.body) this.physics.add.existing(ember);
+    ember.body.enable = true;
+    ember.body.setCircle(8);
+    ember.body.reset(this.player.x, this.player.y);
+    ember.setDepth(6);
+    const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, target.x, target.y);
+    const speed = EMBER_SPEED * this.state.projectileSpeedMultiplier;
+    ember.body.velocity.setTo(Math.cos(angle) * speed, Math.sin(angle) * speed);
+    ember.spawnedAt = this.time.now;
+  }
+
+  onEmberHit(ember, enemy) {
+    if (!ember.active || !enemy.active || !enemy.enemyData) return;
+    ember.setActive(false).setVisible(false);
+    if (ember.body) ember.body.enable = false;
+    this.damageEnemy(enemy, EMBER_DAMAGE * this.state.damageMultiplier);
   }
 
   onArrowHit(arrow, enemy) {
@@ -524,7 +670,11 @@ export class GameScene extends Phaser.Scene {
     if (!enemy.active || !enemy.enemyData) return;
     if (this.time.now - this.lastHitAt < PLAYER_HIT_COOLDOWN_MS) return;
     this.lastHitAt = this.time.now;
-    this.state.hp -= enemy.enemyData.damage;
+    const rawDamage = enemy.enemyData.damage;
+    this.state.hp -= Math.max(1, rawDamage - this.state.armor);
+    if (this.state.thornsRatio > 0) {
+      this.damageEnemy(enemy, Math.max(1, rawDamage * this.state.thornsRatio));
+    }
     this.cameras.main.shake(120, 0.008);
     this.player.setTintFill(0xffffff);
     this.time.delayedCall(80, () => this.player.clearTint());
