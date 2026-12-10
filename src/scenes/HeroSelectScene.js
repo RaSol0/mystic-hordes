@@ -1,9 +1,14 @@
 import Phaser from 'phaser';
 import { HEROES } from '../config/data.js';
+import { preloadHeroSheets, createHeroAnims } from '../game/textures.js';
 
 export class HeroSelectScene extends Phaser.Scene {
   constructor() {
     super('HeroSelect');
+  }
+
+  preload() {
+    preloadHeroSheets(this);
   }
 
   create() {
@@ -32,7 +37,13 @@ export class HeroSelectScene extends Phaser.Scene {
       .setStrokeStyle(3, hero.color)
       .setInteractive({ useHandCursor: true });
 
-    this.add.text(x, y - h * 0.32, hero.emoji, { fontSize: '72px' }).setOrigin(0.5);
+    if (hero.sheet) {
+      createHeroAnims(this);
+      this.textures.get(hero.sheet).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.add.sprite(x, y - h * 0.32, hero.sheet, 4).setScale(1.5).play(`${hero.sheet}_walk`);
+    } else {
+      this.add.text(x, y - h * 0.32, hero.emoji, { fontSize: '72px' }).setOrigin(0.5);
+    }
     this.add.text(x, y - h * 0.08, `${hero.flagEmoji} ${hero.name}`, {
       fontFamily: 'Arial Black, Arial, sans-serif', fontSize: '24px', color: '#ffffff',
     }).setOrigin(0.5);

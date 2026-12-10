@@ -5,7 +5,7 @@ import {
   SCORE_PER_KILL, SCORE_PER_SECOND, SCORE_BOSS_WIN_BONUS,
   BASE_SPAWN_INTERVAL_MS, XP_PER_GEM, XP_TO_LEVEL,
 } from '../config/data.js';
-import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture } from '../game/textures.js';
+import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture, preloadHeroSheets, createHeroAnims } from '../game/textures.js';
 
 const ARROW_BASE_DAMAGE = 14;
 const ORB_BASE_DAMAGE = 10;
@@ -78,6 +78,7 @@ export class GameScene extends Phaser.Scene {
 
   preload() {
     if (!this.textures.exists('fondo')) this.load.image('fondo', 'sprites/fondo.png');
+    preloadHeroSheets(this);
   }
 
   createBackground(width, height) {
@@ -102,8 +103,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   createPlayer(width, height) {
-    const texKey = `hero_${this.heroId}`;
-    this.player = this.physics.add.sprite(width / 2, height / 2, texKey);
+    const sheet = this.hero.sheet;
+    const texKey = sheet || `hero_${this.heroId}`;
+    this.player = this.physics.add.sprite(width / 2, height / 2, texKey, sheet ? 4 : undefined);
+    if (sheet) {
+      createHeroAnims(this);
+      this.player.play(`${sheet}_idle`);
+    }
     this.player.setCollideWorldBounds(true);
     this.player.body.setCircle(18, this.player.width / 2 - 18, this.player.height / 2 - 18);
     this.player.setDepth(5);
@@ -244,6 +250,12 @@ export class GameScene extends Phaser.Scene {
     }
     const speed = this.hero.speed * this.state.speedMultiplier;
     this.player.setVelocity(vx * speed, vy * speed);
+    if (this.hero.sheet) {
+      const moving = vx !== 0 || vy !== 0;
+      this.player.play(`${this.hero.sheet}_${moving ? 'walk' : 'idle'}`, true);
+      if (vx < 0) this.player.setFlipX(true);
+      else if (vx > 0) this.player.setFlipX(false);
+    }
 
     this.orbs.forEach((orb, i) => {
       const t = this.time.now / 450 + orb.angleOffset;

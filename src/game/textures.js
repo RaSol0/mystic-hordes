@@ -1,3 +1,24 @@
+// Hojas de sprites de los héroes: 4 columnas x 2 filas (fila 1 caminar, fila 2 reposo), mirando a la derecha.
+export const HERO_SHEETS = {
+  sheet_galvarino: { url: 'sprites/galvarino.png', frameWidth: 80, frameHeight: 80 },
+};
+
+export function preloadHeroSheets(scene) {
+  Object.entries(HERO_SHEETS).forEach(([key, s]) => {
+    if (!scene.textures.exists(key)) {
+      scene.load.spritesheet(key, s.url, { frameWidth: s.frameWidth, frameHeight: s.frameHeight });
+    }
+  });
+}
+
+export function createHeroAnims(scene) {
+  Object.keys(HERO_SHEETS).forEach((key) => {
+    if (scene.anims.exists(`${key}_walk`)) return;
+    scene.anims.create({ key: `${key}_walk`, frames: scene.anims.generateFrameNumbers(key, { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
+    scene.anims.create({ key: `${key}_idle`, frames: scene.anims.generateFrameNumbers(key, { frames: [4, 7] }), frameRate: 2, repeat: -1 });
+  });
+}
+
 // Genera texturas una sola vez (emoji y formas) para no crear Text objects por sprite.
 // Eso es clave para que 300 enemigos vayan fluidos en celular.
 

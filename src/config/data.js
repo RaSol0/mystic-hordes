@@ -9,6 +9,7 @@ export const HEROES = {
     countryName: 'Chile',
     description: 'Guerrero mapuche. Sus cuchillas giratorias cortan a quien se acerque.',
     emoji: '🗡️',
+    sheet: 'sheet_galvarino',
     color: 0xd52b1e,
     hp: 120,
     speed: 160,
