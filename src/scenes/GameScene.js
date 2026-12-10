@@ -14,6 +14,8 @@ const ARROW_ATTACK_INTERVAL_MS = 600;
 const PLAYER_HIT_COOLDOWN_MS = 500;
 const PICKUP_BASE_RADIUS = 60;
 const GEM_ATTRACT_SPEED = 260;
+const WORLD_SIZE = 2048; // 4 x 4 baldosas del fondo de 512
+const ARROW_LIFETIME_MS = 1500;
 
 export class GameScene extends Phaser.Scene {
   constructor() {
@@ -27,7 +29,8 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    this.physics.world.setBounds(0, 0, width, height);
+    this.physics.world.setBounds(0, 0, WORLD_SIZE, WORLD_SIZE);
+    this.cameras.main.setBounds(0, 0, WORLD_SIZE, WORLD_SIZE);
 
     const hero = HEROES[this.heroId];
     this.hero = hero;
@@ -65,6 +68,7 @@ export class GameScene extends Phaser.Scene {
     this.createJoystick();
     this.createKeys();
     this.createHud(width, height);
+    this.cameras.main.startFollow(this.player, true, 0.15, 0.15);
 
     this.spawnTimer = 0;
 
@@ -82,7 +86,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   createBackground(width, height) {
-    this.bg = this.add.tileSprite(width / 2, height / 2, width, height, 'fondo').setDepth(-10);
+    this.bg = this.add.tileSprite(width / 2, height / 2, width, height, 'fondo').setDepth(-10).setScrollFactor(0);
   }
 
   createTextures() {
@@ -105,7 +109,7 @@ export class GameScene extends Phaser.Scene {
   createPlayer(width, height) {
     const sheet = this.hero.sheet;
     const texKey = sheet || `hero_${this.heroId}`;
-    this.player = this.physics.add.sprite(width / 2, height / 2, texKey, sheet ? 4 : undefined);
+    this.player = this.physics.add.sprite(WORLD_SIZE / 2, WORLD_SIZE / 2, texKey, sheet ? 4 : undefined);
     if (sheet) {
       createHeroAnims(this);
       this.player.play(`${sheet}_idle`);
@@ -134,8 +138,8 @@ export class GameScene extends Phaser.Scene {
   createJoystick() {
     this.joystickActive = false;
     this.joystickVector = { x: 0, y: 0 };
-    this.joyBase = this.add.circle(0, 0, 55, 0xffffff, 0.12).setVisible(false).setDepth(50);
-    this.joyThumb = this.add.circle(0, 0, 25, 0xffffff, 0.3).setVisible(false).setDepth(51);
+    this.joyBase = this.add.circle(0, 0, 55, 0xffffff, 0.12).setVisible(false).setDepth(50).setScrollFactor(0);
+    this.joyThumb = this.add.circle(0, 0, 25, 0xffffff, 0.3).setVisible(false).setDepth(51).setScrollFactor(0);
 
     this.input.on('pointerdown', (pointer) => {
       if (pointer.y > this.scale.height / 2) {
@@ -191,10 +195,11 @@ export class GameScene extends Phaser.Scene {
     this.killsText = this.add.text(0, 0, 'Kills: 0', { fontFamily: 'Arial', fontSize: '14px', color: '#ffffff' }).setOrigin(1, 0);
 
     this.hud.add([this.hpBarBg, this.hpBarFill, this.hpText, this.xpBarBg, this.xpBarFill, this.levelText, this.timeText, this.scoreText, this.killsText]);
+    this.hud.setScrollFactor(0, 0, true);
 
-    this.bossBarBg = this.add.rectangle(0, 0, 320, 20, 0x000000, 0.6).setOrigin(0.5, 0).setDepth(100).setVisible(false);
-    this.bossBarFill = this.add.rectangle(0, 0, 320, 20, 0x8b2fc9).setOrigin(0.5, 0).setDepth(100).setVisible(false);
-    this.bossNameText = this.add.text(0, 0, '', { fontFamily: 'Arial Black', fontSize: '14px', color: '#ffffff' }).setOrigin(0.5, 0).setDepth(100).setVisible(false);
+    this.bossBarBg = this.add.rectangle(0, 0, 320, 20, 0x000000, 0.6).setOrigin(0.5, 0).setDepth(100).setVisible(false).setScrollFactor(0);
+    this.bossBarFill = this.add.rectangle(0, 0, 320, 20, 0x8b2fc9).setOrigin(0.5, 0).setDepth(100).setVisible(false).setScrollFactor(0);
+    this.bossNameText = this.add.text(0, 0, '', { fontFamily: 'Arial Black', fontSize: '14px', color: '#ffffff' }).setOrigin(0.5, 0).setDepth(100).setVisible(false).setScrollFactor(0);
 
     this.layoutHud(width, height);
   }
@@ -213,7 +218,6 @@ export class GameScene extends Phaser.Scene {
 
   handleResize(gameSize) {
     const { width, height } = gameSize;
-    this.physics.world.setBounds(0, 0, width, height);
     this.cameras.main.setSize(width, height);
     this.bg.setSize(width, height).setPosition(width / 2, height / 2);
     this.layoutHud(width, height);
@@ -224,8 +228,6 @@ export class GameScene extends Phaser.Scene {
   update(time, delta) {
     if (this.gameOver) return;
     this.elapsedMs += delta;
-    this.bg.tilePositionX += 0.1;
-    this.bg.tilePositionY += 0.1;
 
     this.updateMovement(delta);
     this.updateWaveState();
@@ -234,6 +236,9 @@ export class GameScene extends Phaser.Scene {
     this.updateWeapons(time, delta);
     this.updateGems(delta);
     this.updateHudValues();
+    // El fondo está fijo a la pantalla y se desplaza con la cámara.
+    this.bg.tilePositionX = this.cameras.main.scrollX;
+    this.bg.tilePositionY = this.cameras.main.scrollY;
   }
 
   updateMovement() {
@@ -301,12 +306,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   getSpawnEdgePosition(margin = 40) {
+    // Bordes de lo que ve la cámara, no del mundo: los enemigos llegan desde fuera de la pantalla.
     const { width, height } = this.scale;
+    const left = this.cameras.main.scrollX;
+    const top = this.cameras.main.scrollY;
     const side = Phaser.Math.Between(0, 3);
-    if (side === 0) return { x: Phaser.Math.Between(0, width), y: -margin };
-    if (side === 1) return { x: width + margin, y: Phaser.Math.Between(0, height) };
-    if (side === 2) return { x: Phaser.Math.Between(0, width), y: height + margin };
-    return { x: -margin, y: Phaser.Math.Between(0, height) };
+    if (side === 0) return { x: left + Phaser.Math.Between(0, width), y: top - margin };
+    if (side === 1) return { x: left + width + margin, y: top + Phaser.Math.Between(0, height) };
+    if (side === 2) return { x: left + Phaser.Math.Between(0, width), y: top + height + margin };
+    return { x: left - margin, y: top + Phaser.Math.Between(0, height) };
   }
 
   spawnRegularEnemy(typeId) {
@@ -322,7 +330,7 @@ export class GameScene extends Phaser.Scene {
   spawnBoss(typeId, escortCount) {
     const type = ENEMY_TYPES[typeId];
     const { width } = this.scale;
-    const boss = this.spawnEnemy(typeId, width / 2, -type.size, 1);
+    const boss = this.spawnEnemy(typeId, this.cameras.main.scrollX + width / 2, this.cameras.main.scrollY - type.size, 1);
     if (boss) {
       this.currentBoss = boss;
       this.bossBarBg.setVisible(true);
@@ -365,8 +373,8 @@ export class GameScene extends Phaser.Scene {
 
   aimStraightEnemy(enemy, spawnPos) {
     const { width, height } = this.scale;
-    const targetX = Phaser.Math.Between(width * 0.2, width * 0.8);
-    const targetY = Phaser.Math.Between(height * 0.2, height * 0.8);
+    const targetX = this.cameras.main.scrollX + Phaser.Math.Between(width * 0.2, width * 0.8);
+    const targetY = this.cameras.main.scrollY + Phaser.Math.Between(height * 0.2, height * 0.8);
     const angle = Phaser.Math.Angle.Between(spawnPos.x, spawnPos.y, targetX, targetY);
     enemy.body.velocity.setTo(Math.cos(angle) * enemy.enemyData.speed, Math.sin(angle) * enemy.enemyData.speed);
   }
@@ -385,8 +393,10 @@ export class GameScene extends Phaser.Scene {
         const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
         enemy.body.velocity.setTo(Math.cos(angle) * speed, Math.sin(angle) * speed);
       } else if (data.behavior === 'straight') {
-        const margin = 80;
-        if (enemy.x < -margin || enemy.x > width + margin || enemy.y < -margin || enemy.y > height + margin) {
+        const margin = 300;
+        const left = this.cameras.main.scrollX;
+        const top = this.cameras.main.scrollY;
+        if (enemy.x < left - margin || enemy.x > left + width + margin || enemy.y < top - margin || enemy.y > top + height + margin) {
           this.despawnEnemy(enemy);
         }
       }
@@ -408,6 +418,13 @@ export class GameScene extends Phaser.Scene {
         this.lastArrowAt = time;
         this.fireArrows();
       }
+      // Las flechas que fallan se apagan solas; si no, el grupo se llena y deja de disparar.
+      this.arrows.children.each((arrow) => {
+        if (arrow.active && time - arrow.spawnedAt > ARROW_LIFETIME_MS) {
+          arrow.setActive(false).setVisible(false);
+          if (arrow.body) arrow.body.enable = false;
+        }
+      });
     } else {
       this.checkOrbHits(time);
     }
