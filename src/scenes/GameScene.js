@@ -16,6 +16,7 @@ const PICKUP_BASE_RADIUS = 60;
 const GEM_ATTRACT_SPEED = 260;
 const WORLD_SIZE = 2048; // 4 x 4 baldosas del fondo de 512
 const ARROW_LIFETIME_MS = 1500;
+const DECORATION_COUNT = 110; // adornos del suelo repartidos por el mapa (16 tipos en la hoja)
 // Armas extra (se consiguen al subir de nivel). El nivel del arma multiplica su efecto.
 const AURA_RADIUS = 70;
 const AURA_TICK_MS = 500;
@@ -115,10 +116,27 @@ export class GameScene extends Phaser.Scene {
     if (!this.textures.exists('fondo')) this.load.image('fondo', 'sprites/fondo.png');
     preloadHeroSheets(this);
     preloadEnemySheets(this);
+    if (!this.textures.exists('deco')) {
+      this.load.spritesheet('deco', 'sprites/decoraciones.png', { frameWidth: 80, frameHeight: 80 });
+    }
   }
 
   createBackground(width, height) {
     this.bg = this.add.tileSprite(width / 2, height / 2, width, height, 'fondo').setDepth(-10).setScrollFactor(0);
+    // Adornos sin colisión, repartidos en celdas para que no se amontonen ni queden zonas vacías.
+    const perSide = Math.ceil(Math.sqrt(DECORATION_COUNT));
+    const cell = WORLD_SIZE / perSide;
+    for (let gx = 0; gx < perSide; gx++) {
+      for (let gy = 0; gy < perSide; gy++) {
+        const x = gx * cell + Phaser.Math.Between(20, cell - 20);
+        const y = gy * cell + Phaser.Math.Between(20, cell - 20);
+        if (Phaser.Math.Distance.Between(x, y, WORLD_SIZE / 2, WORLD_SIZE / 2) < 90) continue; // despejado donde parte el héroe
+        this.add.image(x, y, 'deco', Phaser.Math.Between(0, 15))
+          .setDepth(-5)
+          .setScale(Phaser.Math.FloatBetween(0.9, 1.3))
+          .setFlipX(Math.random() < 0.5);
+      }
+    }
   }
 
   createTextures() {
