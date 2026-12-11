@@ -26,6 +26,7 @@ export const ENEMY_SHEETS = {
   chonchon: { url: 'sprites/chonchon.png', frameWidth: 47, frameHeight: 42, frames: 4, frameRate: 10 },
   trauco: { url: 'sprites/trauco.png', frameWidth: 54, frameHeight: 56, frames: 4, frameRate: 6 },
   imbunche: { url: 'sprites/imbunche.png', frameWidth: 47, frameHeight: 48, frames: 4, frameRate: 8 },
+  silbon: { url: 'sprites/silbon.png', frameWidth: 41, frameHeight: 58, frames: 4, frameRate: 12 },
 };
 
 export function preloadEnemySheets(scene) {
