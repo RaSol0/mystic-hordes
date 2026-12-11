@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { preloadHeroSheets, createHeroAnims } from '../game/textures.js';
 import { fetchCountryTotals, subscribeToScoreInserts } from '../supabase/scores.js';
 
 export class HomeScene extends Phaser.Scene {
@@ -9,7 +8,7 @@ export class HomeScene extends Phaser.Scene {
 
   preload() {
     if (!this.textures.exists('fondo')) this.load.image('fondo', 'sprites/fondo.png');
-    preloadHeroSheets(this);
+    if (!this.textures.exists('portada')) this.load.image('portada', 'sprites/portada.jpg');
   }
 
   create() {
@@ -19,25 +18,25 @@ export class HomeScene extends Phaser.Scene {
     const k = Math.min(1, height / 620); // comprime el diseño en pantallas bajas
     const cx = width / 2;
 
-    // --- Fondo: bosque nocturno en movimiento, oscurecido para que se lea el texto ---
+    // --- Fondo ---
+    // Pantalla ancha: la portada cubre todo. Pantalla vertical: la portada va como banda arriba,
+    // porque recortada al centro se perderían los dos héroes de los costados.
+    const wide = width / height >= 1.15;
     this.bg = this.add.tileSprite(cx, height / 2, width, height, 'fondo');
-    this.add.rectangle(cx, height / 2, width, height, 0x05060c, 0.55);
-
-    // Criaturas rondando por los costados
-    const creatures = ['🦇', '👹', '💀', '👻', '👺', '🔥', '🦇', '💀'];
-    creatures.forEach((emoji, i) => {
-      const left = i % 2 === 0;
-      const x = left ? Phaser.Math.Between(20, Math.max(40, width * 0.16)) : Phaser.Math.Between(Math.min(width - 40, width * 0.84), width - 20);
-      const y = height * (0.12 + 0.11 * i);
-      const c = this.add.text(x, y, emoji, { fontSize: `${Phaser.Math.Between(22, 36)}px` }).setOrigin(0.5).setAlpha(0.55);
-      this.tweens.add({
-        targets: c, y: y + Phaser.Math.Between(-26, 26), x: x + Phaser.Math.Between(-14, 14),
-        duration: Phaser.Math.Between(1600, 2800), yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
-      });
-    });
+    this.add.rectangle(cx, height / 2, width, height, 0x05060c, 0.6);
+    const art = this.add.image(cx, 0, 'portada').setOrigin(0.5, 0);
+    let y;
+    if (wide) {
+      art.setScale(Math.max(width / art.width, height / art.height));
+      art.setPosition(cx, height / 2).setOrigin(0.5);
+      this.add.rectangle(cx, height / 2, width, height, 0x05060c, 0.28);
+      y = height * 0.1;
+    } else {
+      art.setScale(width / art.width);
+      y = art.displayHeight + 34 * k;
+    }
 
     // --- Título ---
-    let y = height * 0.1;
     const titleSize = Math.round(Math.min(60, width * 0.09));
     const title = this.add.text(cx, y, 'MYSTIC HORDES', {
       fontFamily: 'Georgia, "Times New Roman", serif',
@@ -57,23 +56,24 @@ export class HomeScene extends Phaser.Scene {
     y += titleSize * 0.5 + 22 * k;
     this.add.text(cx, y, 'Sobrevive a las hordas del folclor de Chile y Venezuela', {
       fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic',
-      fontSize: '16px', color: '#e8dcc0', align: 'center', wordWrap: { width: width * 0.9 },
+      fontSize: '16px', color: '#f1e6cc', align: 'center', wordWrap: { width: width * 0.9 },
+      stroke: '#000000', strokeThickness: 3,
     }).setOrigin(0.5);
 
-    // --- Héroe ---
-    y += 66 * k;
-    createHeroAnims(this);
-    const heroGap = Math.min(70, width * 0.16);
-    [['sheet_galvarino', -heroGap, false], ['sheet_guaicaipuro', heroGap, true]].forEach(([sheet, dx, flip]) => {
-      this.textures.get(sheet).setFilter(Phaser.Textures.FilterMode.NEAREST);
-      this.add.ellipse(cx + dx, y + 50 * k, 90 * k, 18 * k, 0x000000, 0.45);
-      this.add.sprite(cx + dx, y, sheet, 0).setScale(1.7 * k).setFlipX(flip).play(`${sheet}_walk`);
-    });
+    // Panel oscuro detrás del marcador, el apodo y el botón, para que se lean sobre la portada.
+    y = wide ? Math.max(y + 50 * k, height * 0.42) : y + 44 * k;
+    if (wide) {
+      const panelW = Math.min(360, width * 0.8);
+      const panel = this.add.graphics();
+      panel.fillStyle(0x05060c, 0.72);
+      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 236 * k + 20, 14);
+      panel.lineStyle(2, 0xffd76a, 0.5);
+      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 236 * k + 20, 14);
+    }
 
     // --- Marcador en vivo ---
-    y += 86 * k;
     const barY = y + 26 * k;
-    const barWidth = Math.min(420, width * 0.85);
+    const barWidth = Math.min(300, width * 0.8);
     const barHeight = 22;
     this.add.text(cx, y, '🇨🇱 Chile   vs   🇻🇪 Venezuela', {
       fontFamily: 'Arial, sans-serif', fontSize: '17px', color: '#ffffff',
