@@ -70,7 +70,7 @@ export class HomeScene extends Phaser.Scene {
 
     // --- Apodo (input DOM) ---
     const inputY = y + 30 * k;
-    this.add.text(cx, inputY - 32, 'Tu apodo', {
+    this.nicknameLabel = this.add.text(cx, inputY - 32, 'Tu apodo', {
       fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#c9c2b0',
     }).setOrigin(0.5);
     this.createNicknameInput(cx, inputY);
@@ -142,6 +142,11 @@ export class HomeScene extends Phaser.Scene {
     input.style.zIndex = '10';
     document.body.appendChild(input);
     this.nicknameInput = input;
+    input.addEventListener('input', () => {
+      input.style.borderColor = '#ffd76a';
+      this.nicknameLabel?.setText('Tu apodo').setColor('#c9c2b0');
+    });
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.goPlay(); });
 
     const positionInput = () => {
       const rect = canvas.getBoundingClientRect();
@@ -163,6 +168,17 @@ export class HomeScene extends Phaser.Scene {
   }
 
   goPlay() {
+    // El apodo es obligatorio: sin él no se entra a la partida.
+    const raw = (this.nicknameInput?.value || '').trim();
+    if (raw.length === 0) {
+      this.nicknameLabel.setText('Escribe tu apodo para jugar').setColor('#ff8a7a');
+      if (this.nicknameInput) {
+        this.nicknameInput.style.borderColor = '#ff5a4a';
+        this.nicknameInput.focus();
+      }
+      this.cameras.main.shake(140, 0.004);
+      return;
+    }
     const nickname = this.getNickname();
     this.sys.game.registry.set('nickname', nickname);
     this.scene.start('HeroSelect');
