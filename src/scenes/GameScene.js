@@ -10,6 +10,7 @@ import { createEmojiTexture, createCircleTexture, createArrowTexture, createBlad
 const ARROW_BASE_DAMAGE = 14;
 const ORB_BASE_DAMAGE = 10;
 const ORB_HIT_COOLDOWN_MS = 450;
+const ORB_SPIN_MS = 330; // menor = giro más rápido (una vuelta ≈ 2,1 s)
 const ARROW_ATTACK_INTERVAL_MS = 600;
 const PLAYER_HIT_COOLDOWN_MS = 500;
 const PICKUP_BASE_RADIUS = 60;
@@ -323,7 +324,7 @@ export class GameScene extends Phaser.Scene {
       else if (vx > 0) this.player.setFlipX(false);
     }
 
-    this.orbAngle += (delta / 450) * this.state.projectileSpeedMultiplier;
+    this.orbAngle += (delta / ORB_SPIN_MS) * this.state.projectileSpeedMultiplier;
     this.orbs.forEach((orb, i) => {
       const t = this.orbAngle + orb.angleOffset;
       const radius = 48 * this.state.areaMultiplier;
