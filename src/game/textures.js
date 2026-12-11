@@ -30,6 +30,7 @@ export const ENEMY_SHEETS = {
   sayona: { url: 'sprites/sayona.png', frameWidth: 53, frameHeight: 54, frames: 4, frameRate: 8 },
   bolafuego: { url: 'sprites/bolafuego.png', frameWidth: 48, frameHeight: 38, frames: 4, frameRate: 12 },
   llorona: { url: 'sprites/llorona.png', frameWidth: 115, frameHeight: 114, frames: 4, frameRate: 6 },
+  caleuche: { url: 'sprites/caleuche.png', frameWidth: 193, frameHeight: 172, frames: 4, frameRate: 5 },
 };
 
 export function preloadEnemySheets(scene) {
