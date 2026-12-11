@@ -66,9 +66,9 @@ export class HomeScene extends Phaser.Scene {
       const panelW = Math.min(360, width * 0.8);
       const panel = this.add.graphics();
       panel.fillStyle(0x05060c, 0.72);
-      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 236 * k + 20, 14);
+      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 199 * k + 42, 14);
       panel.lineStyle(2, 0xffd76a, 0.5);
-      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 236 * k + 20, 14);
+      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 199 * k + 42, 14);
     }
 
     // --- Marcador en vivo ---
@@ -139,9 +139,10 @@ export class HomeScene extends Phaser.Scene {
     input.placeholder = 'Ej: Pewen';
     input.value = this.sys.game.registry.get('nickname') || '';
     input.style.position = 'absolute';
+    input.style.boxSizing = 'border-box'; // el ancho incluye relleno y borde, así queda centrado de verdad
+    input.style.margin = '0';
     input.style.fontSize = '18px';
     input.style.padding = '8px 12px';
-    input.style.width = '200px';
     input.style.textAlign = 'center';
     input.style.border = '2px solid #ffd76a';
     input.style.borderRadius = '8px';
@@ -156,9 +157,9 @@ export class HomeScene extends Phaser.Scene {
       const rect = canvas.getBoundingClientRect();
       const scaleX = rect.width / this.scale.width;
       const scaleY = rect.height / this.scale.height;
-      input.style.left = `${rect.left + centerX * scaleX - 100 * scaleX}px`;
+      input.style.left = `${rect.left + (centerX - 110) * scaleX}px`;
       input.style.top = `${rect.top + centerY * scaleY - 20 * scaleY}px`;
-      input.style.width = `${200 * scaleX}px`;
+      input.style.width = `${220 * scaleX}px`;
       input.style.transform = `scale(${Math.min(scaleX, scaleY) > 1 ? 1 : 1})`;
     };
     positionInput();
