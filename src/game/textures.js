@@ -27,6 +27,9 @@ export const ENEMY_SHEETS = {
   trauco: { url: 'sprites/trauco.png', frameWidth: 54, frameHeight: 56, frames: 4, frameRate: 6 },
   imbunche: { url: 'sprites/imbunche.png', frameWidth: 47, frameHeight: 48, frames: 4, frameRate: 8 },
   silbon: { url: 'sprites/silbon.png', frameWidth: 41, frameHeight: 58, frames: 4, frameRate: 12 },
+  sayona: { url: 'sprites/sayona.png', frameWidth: 53, frameHeight: 54, frames: 4, frameRate: 8 },
+  bolafuego: { url: 'sprites/bolafuego.png', frameWidth: 48, frameHeight: 38, frames: 4, frameRate: 12 },
+  llorona: { url: 'sprites/llorona.png', frameWidth: 115, frameHeight: 114, frames: 4, frameRate: 6 },
 };
 
 export function preloadEnemySheets(scene) {

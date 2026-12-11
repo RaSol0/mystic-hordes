@@ -57,15 +57,15 @@ export class HomeScene extends Phaser.Scene {
       stroke: '#000000', strokeThickness: 3,
     }).setOrigin(0.5);
 
-    // Panel oscuro detrás del apodo y el botón, para que se lean sobre la portada.
+    // Panel oscuro detrás del apodo y los botones, para que se lean sobre la portada.
     y = wide ? Math.max(y + 50 * k, height * 0.42) : y + 44 * k;
     if (wide) {
       const panelW = Math.min(360, width * 0.8);
       const panel = this.add.graphics();
       panel.fillStyle(0x05060c, 0.72);
-      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 98 * k + 67, 14);
+      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 156 * k + 62, 14);
       panel.lineStyle(2, 0xffd76a, 0.5);
-      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 98 * k + 67, 14);
+      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 156 * k + 62, 14);
     }
 
     // --- Apodo (input DOM) ---
@@ -87,11 +87,26 @@ export class HomeScene extends Phaser.Scene {
     playBtn.on('pointerover', () => playBtn.setFillStyle(0xe04a3a));
     playBtn.on('pointerout', () => playBtn.setFillStyle(0xc0392b));
 
+    // --- Botón Ranking ---
+    const rankY = btnY + 58 * k;
+    const rankBtn = this.add.rectangle(cx, rankY, 230, 42, 0x1c1c28)
+      .setStrokeStyle(2, 0xffd76a)
+      .setInteractive({ useHandCursor: true });
+    this.add.text(cx, rankY, '🏆  RANKING', {
+      fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'bold', fontSize: '18px', color: '#fff3b0',
+    }).setOrigin(0.5);
+    rankBtn.on('pointerover', () => rankBtn.setFillStyle(0x2a2a3c));
+    rankBtn.on('pointerout', () => rankBtn.setFillStyle(0x1c1c28));
+    rankBtn.on('pointerup', () => {
+      this.sys.game.registry.set('nickname', this.getNickname() === 'Jugador' ? '' : this.getNickname());
+      this.scene.start('Ranking');
+    });
+
     // --- Cómo se juega ---
     const howTo = width < 560
       ? 'Arrastra el dedo para moverte · El héroe ataca solo\nRecoge gemas, elige mejoras y vence a El Caleuche'
       : 'Muévete con WASD o las flechas · El héroe ataca solo · Recoge gemas y elige mejoras · Vence a El Caleuche';
-    this.add.text(cx, Math.max(btnY + 62, height - 34), howTo, {
+    this.add.text(cx, Math.max(rankY + 52, height - 34), howTo, {
       fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#d8d2c2', align: 'center',
       wordWrap: { width: width * 0.94 },
     }).setOrigin(0.5);

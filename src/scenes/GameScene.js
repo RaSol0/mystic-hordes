@@ -414,7 +414,7 @@ export class GameScene extends Phaser.Scene {
     enemy.anims.stop();
     enemy.setTexture(texKey, hasSheet ? 0 : undefined);
     if (hasSheet) enemy.play(texKey);
-    enemy.setFlipX(false);
+    enemy.setFlipX(false).setRotation(0);
     enemy.setPosition(x, y);
     enemy.setActive(true).setVisible(true);
     if (!enemy.body) this.physics.add.existing(enemy);
@@ -444,6 +444,9 @@ export class GameScene extends Phaser.Scene {
     const targetY = this.cameras.main.scrollY + Phaser.Math.Between(height * 0.2, height * 0.8);
     const angle = Phaser.Math.Angle.Between(spawnPos.x, spawnPos.y, targetX, targetY);
     enemy.body.velocity.setTo(Math.cos(angle) * enemy.enemyData.speed, Math.sin(angle) * enemy.enemyData.speed);
+    // El dibujo mira a la derecha: se gira hacia donde vuela, volteado si va a la izquierda para no quedar de cabeza.
+    const goingLeft = Math.cos(angle) < 0;
+    enemy.setFlipX(goingLeft).setRotation(goingLeft ? angle - Math.PI : angle);
   }
 
   updateEnemies() {
