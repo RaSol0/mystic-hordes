@@ -10,7 +10,7 @@ import { createEmojiTexture, createCircleTexture, createArrowTexture, createBlad
 const ARROW_BASE_DAMAGE = 14;
 const ORB_BASE_DAMAGE = 10;
 const ORB_HIT_COOLDOWN_MS = 450;
-const ORB_SPIN_MS = 330; // menor = giro más rápido (una vuelta ≈ 2,1 s)
+const ORB_SPIN_MS = 260; // menor = giro más rápido (una vuelta ≈ 1,6 s)
 const ARROW_ATTACK_INTERVAL_MS = 600;
 const PLAYER_HIT_COOLDOWN_MS = 500;
 const PICKUP_BASE_RADIUS = 60;
