@@ -23,6 +23,7 @@ export const HEROES = {
     countryName: 'Venezuela',
     description: 'Cacique venezolano. Flechas automáticas al enemigo más cercano.',
     emoji: '🏹',
+    sheet: 'sheet_guaicaipuro',
     color: 0xffcc00,
     hp: 100,
     speed: 190,

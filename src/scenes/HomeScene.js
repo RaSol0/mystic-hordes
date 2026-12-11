@@ -63,9 +63,12 @@ export class HomeScene extends Phaser.Scene {
     // --- Héroe ---
     y += 66 * k;
     createHeroAnims(this);
-    this.textures.get('sheet_galvarino').setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.add.ellipse(cx, y + 50 * k, 90 * k, 18 * k, 0x000000, 0.45);
-    this.add.sprite(cx, y, 'sheet_galvarino', 0).setScale(1.7 * k).play('sheet_galvarino_walk');
+    const heroGap = Math.min(70, width * 0.16);
+    [['sheet_galvarino', -heroGap, false], ['sheet_guaicaipuro', heroGap, true]].forEach(([sheet, dx, flip]) => {
+      this.textures.get(sheet).setFilter(Phaser.Textures.FilterMode.NEAREST);
+      this.add.ellipse(cx + dx, y + 50 * k, 90 * k, 18 * k, 0x000000, 0.45);
+      this.add.sprite(cx + dx, y, sheet, 0).setScale(1.7 * k).setFlipX(flip).play(`${sheet}_walk`);
+    });
 
     // --- Marcador en vivo ---
     y += 86 * k;

@@ -1,6 +1,7 @@
 // Hojas de sprites de los héroes: 4 columnas x 2 filas (fila 1 caminar, fila 2 reposo), mirando a la derecha.
 export const HERO_SHEETS = {
   sheet_galvarino: { url: 'sprites/galvarino.png', frameWidth: 80, frameHeight: 80 },
+  sheet_guaicaipuro: { url: 'sprites/guaicaipuro.png', frameWidth: 80, frameHeight: 80 },
 };
 
 export function preloadHeroSheets(scene) {
