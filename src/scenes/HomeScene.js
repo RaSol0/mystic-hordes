@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { fetchCountryTotals, subscribeToScoreInserts } from '../supabase/scores.js';
 
 export class HomeScene extends Phaser.Scene {
   constructor() {
@@ -13,8 +12,6 @@ export class HomeScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    this.totals = { CL: 0, VE: 0 };
-    this.unsubscribe = null;
     const k = Math.min(1, height / 620); // comprime el diseño en pantallas bajas
     const cx = width / 2;
 
@@ -60,35 +57,19 @@ export class HomeScene extends Phaser.Scene {
       stroke: '#000000', strokeThickness: 3,
     }).setOrigin(0.5);
 
-    // Panel oscuro detrás del marcador, el apodo y el botón, para que se lean sobre la portada.
+    // Panel oscuro detrás del apodo y el botón, para que se lean sobre la portada.
     y = wide ? Math.max(y + 50 * k, height * 0.42) : y + 44 * k;
     if (wide) {
       const panelW = Math.min(360, width * 0.8);
       const panel = this.add.graphics();
       panel.fillStyle(0x05060c, 0.72);
-      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 199 * k + 42, 14);
+      panel.fillRoundedRect(cx - panelW / 2, y - 24, panelW, 98 * k + 67, 14);
       panel.lineStyle(2, 0xffd76a, 0.5);
-      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 199 * k + 42, 14);
+      panel.strokeRoundedRect(cx - panelW / 2, y - 24, panelW, 98 * k + 67, 14);
     }
 
-    // --- Marcador en vivo ---
-    const barY = y + 26 * k;
-    const barWidth = Math.min(300, width * 0.8);
-    const barHeight = 22;
-    this.add.text(cx, y, '🇨🇱 Chile   vs   🇻🇪 Venezuela', {
-      fontFamily: 'Arial, sans-serif', fontSize: '17px', color: '#ffffff',
-    }).setOrigin(0.5);
-
-    this.barBg = this.add.rectangle(cx, barY, barWidth, barHeight, 0x222233).setOrigin(0.5).setStrokeStyle(2, 0x000000, 0.6);
-    this.barCl = this.add.rectangle(cx - barWidth / 2, barY, barWidth, barHeight, 0xd52b1e).setOrigin(0, 0.5).setScale(0.5, 1);
-    this.barVe = this.add.rectangle(cx + barWidth / 2, barY, barWidth, barHeight, 0xffcc00).setOrigin(1, 0.5).setScale(0.5, 1);
-    this.scoreLabel = this.add.text(cx, barY + 22, 'CL 0  —  VE 0', {
-      fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#dddddd',
-    }).setOrigin(0.5);
-    this.barWidth = barWidth;
-
     // --- Apodo (input DOM) ---
-    const inputY = barY + 78 * k;
+    const inputY = y + 30 * k;
     this.add.text(cx, inputY - 32, 'Tu apodo', {
       fontFamily: 'Arial, sans-serif', fontSize: '13px', color: '#c9c2b0',
     }).setOrigin(0.5);
@@ -116,12 +97,6 @@ export class HomeScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     playBtn.on('pointerup', () => this.goPlay());
-
-    this.loadTotals();
-    this.unsubscribe = subscribeToScoreInserts(({ country, score }) => {
-      this.totals[country] = (this.totals[country] || 0) + score;
-      this.updateBar();
-    });
 
     this.events.on('shutdown', () => this.cleanup());
   }
@@ -178,22 +153,7 @@ export class HomeScene extends Phaser.Scene {
     this.scene.start('HeroSelect');
   }
 
-  async loadTotals() {
-    this.totals = await fetchCountryTotals();
-    this.updateBar();
-  }
-
-  updateBar() {
-    const total = (this.totals.CL || 0) + (this.totals.VE || 0);
-    const clRatio = total === 0 ? 0.5 : (this.totals.CL || 0) / total;
-    // Se escala en vez de cambiar el ancho: así cada barra crece desde su borde sin descuadrarse.
-    this.barCl.setScale(Math.max(0.005, clRatio), 1);
-    this.barVe.setScale(Math.max(0.005, 1 - clRatio), 1);
-    this.scoreLabel.setText(`CL ${this.totals.CL || 0}  —  VE ${this.totals.VE || 0}`);
-  }
-
   cleanup() {
-    if (this.unsubscribe) this.unsubscribe();
     if (this.onResizeReposition) window.removeEventListener('resize', this.onResizeReposition);
     if (this.nicknameInput) {
       this.nicknameInput.remove();
