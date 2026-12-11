@@ -20,6 +20,31 @@ export function createHeroAnims(scene) {
   });
 }
 
+// Hojas de sprites de los enemigos: una fila de cuadros en bucle, mirando a la derecha.
+// Los enemigos que no están aquí se dibujan con su emoji.
+export const ENEMY_SHEETS = {
+  chonchon: { url: 'sprites/chonchon.png', frameWidth: 47, frameHeight: 42, frames: 4, frameRate: 10 },
+  trauco: { url: 'sprites/trauco.png', frameWidth: 54, frameHeight: 56, frames: 4, frameRate: 6 },
+  imbunche: { url: 'sprites/imbunche.png', frameWidth: 47, frameHeight: 48, frames: 4, frameRate: 8 },
+};
+
+export function preloadEnemySheets(scene) {
+  Object.entries(ENEMY_SHEETS).forEach(([id, s]) => {
+    const key = `sheet_enemy_${id}`;
+    if (!scene.textures.exists(key)) {
+      scene.load.spritesheet(key, s.url, { frameWidth: s.frameWidth, frameHeight: s.frameHeight });
+    }
+  });
+}
+
+export function createEnemyAnims(scene) {
+  Object.entries(ENEMY_SHEETS).forEach(([id, s]) => {
+    const key = `sheet_enemy_${id}`;
+    if (scene.anims.exists(key)) return;
+    scene.anims.create({ key, frames: scene.anims.generateFrameNumbers(key, { start: 0, end: s.frames - 1 }), frameRate: s.frameRate, repeat: -1 });
+  });
+}
+
 // Genera texturas una sola vez (emoji y formas) para no crear Text objects por sprite.
 // Eso es clave para que 300 enemigos vayan fluidos en celular.
 

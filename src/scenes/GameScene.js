@@ -5,7 +5,7 @@ import {
   SCORE_PER_KILL, SCORE_PER_SECOND, SCORE_BOSS_WIN_BONUS,
   BASE_SPAWN_INTERVAL_MS, XP_PER_GEM, XP_TO_LEVEL,
 } from '../config/data.js';
-import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture, createBolasTexture, preloadHeroSheets, createHeroAnims } from '../game/textures.js';
+import { createEmojiTexture, createCircleTexture, createArrowTexture, createBladeTexture, createBolasTexture, preloadHeroSheets, createHeroAnims, ENEMY_SHEETS, preloadEnemySheets, createEnemyAnims } from '../game/textures.js';
 
 const ARROW_BASE_DAMAGE = 14;
 const ORB_BASE_DAMAGE = 10;
@@ -114,6 +114,7 @@ export class GameScene extends Phaser.Scene {
   preload() {
     if (!this.textures.exists('fondo')) this.load.image('fondo', 'sprites/fondo.png');
     preloadHeroSheets(this);
+    preloadEnemySheets(this);
   }
 
   createBackground(width, height) {
@@ -126,6 +127,7 @@ export class GameScene extends Phaser.Scene {
     Object.values(ENEMY_TYPES).forEach((t) => {
       createEmojiTexture(this, `enemy_${t.id}`, t.emoji, t.size);
     });
+    createEnemyAnims(this);
     createEmojiTexture(this, 'gem', '💎', 22);
     createBladeTexture(this, 'orb', 26);
     createArrowTexture(this, 'arrow', 20, 0xffffff);
@@ -387,15 +389,20 @@ export class GameScene extends Phaser.Scene {
 
   spawnEnemy(typeId, x, y, hpMultiplier) {
     const type = ENEMY_TYPES[typeId];
-    const texKey = `enemy_${typeId}`;
+    const hasSheet = !!ENEMY_SHEETS[typeId];
+    const texKey = hasSheet ? `sheet_enemy_${typeId}` : `enemy_${typeId}`;
     const enemy = this.enemies.get(x, y, texKey);
     if (!enemy) return null;
-    enemy.setTexture(texKey);
+    enemy.anims.stop();
+    enemy.setTexture(texKey, hasSheet ? 0 : undefined);
+    if (hasSheet) enemy.play(texKey);
+    enemy.setFlipX(false);
     enemy.setPosition(x, y);
     enemy.setActive(true).setVisible(true);
     if (!enemy.body) this.physics.add.existing(enemy);
     enemy.body.enable = true;
-    enemy.body.setCircle(type.size / 2);
+    // Círculo de choque centrado en el dibujo, sea emoji o sprite.
+    enemy.body.setCircle(type.size / 2, enemy.width / 2 - type.size / 2, enemy.height / 2 - type.size / 2);
     enemy.body.reset(x, y);
     enemy.setDepth(4);
     enemy.enemyData = {
@@ -434,6 +441,7 @@ export class GameScene extends Phaser.Scene {
         }
         const angle = Phaser.Math.Angle.Between(enemy.x, enemy.y, this.player.x, this.player.y);
         enemy.body.velocity.setTo(Math.cos(angle) * speed, Math.sin(angle) * speed);
+        enemy.setFlipX(this.player.x < enemy.x);
       } else if (data.behavior === 'straight') {
         const margin = 300;
         const left = this.cameras.main.scrollX;
